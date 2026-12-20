@@ -1,0 +1,35 @@
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.config import PLATFORM_DISCLAIMER, settings
+from app.routers import clinical, dashboard, integration, privacy, reports
+
+app = FastAPI(
+    title=settings.app_name,
+    version="1.0.0",
+    description="Unified Medical Data Intelligence Platform (Demonstration Only)",
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origin_list,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+app.include_router(dashboard.router)
+app.include_router(privacy.router)
+app.include_router(clinical.router)
+app.include_router(integration.router)
+app.include_router(reports.router)
+
+
+@app.get("/api/health")
+def health_check():
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "environment": settings.app_env,
+        "disclaimer": PLATFORM_DISCLAIMER,
+    }

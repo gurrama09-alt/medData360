@@ -1,0 +1,102 @@
+# MedData360 – Unified Medical Data Intelligence Platform
+
+**MedData360** is a full-stack healthcare data intelligence platform combining three integrated modules:
+
+1. **Medical Data Anonymisation & Privacy** (`/privacy`)
+   - Upload CSV, JSON, or FHIR-style JSON records (or load 20 built-in synthetic patient records).
+   - Automatic & manual column classification (`direct_identifier`, `quasi_identifier`, `sensitive`, `other`).
+   - Re-identification risk assessment (unique QID combinations, equivalence class size distribution).
+   - Configurable *k*-anonymity, *l*-diversity, and *t*-closeness verification, birth-date/age & ZIP generalisation, outlier suppression, utility comparison charts, and CSV/JSON exports.
+2. **Medical Data Interpretation & Attribute Assignment** (`/interpretation`)
+   - Clinical text entity extraction (diseases, symptoms, medicines, procedures, body parts, age, gender).
+   - Clause-scoped assertion detection (`Present`, `Absent`, `Possible`) and severity detection (`Mild`, `Moderate`, `Severe`, `Acute`, `Chronic`).
+   - Structured medical form extraction with supporting text evidence (`Not stated` when absent).
+   - Similar medical case search (TF-IDF cosine similarity across 10 synthetic cases + user-uploaded cases).
+   - Medical image description & image-text matching (OpenCV/Pillow visual feature heuristics, clearly labelled non-diagnostic).
+3. **Medical Data Integration & AI/ML Readiness** (`/integration`)
+   - Multi-image and ZIP archive ingestion (`JPG`, `JPEG`, `PNG`, `BMP`) or 7 built-in synthetic test images.
+   - Image inventory manifest, corruption checks, exact (SHA-256) and near-duplicate (64-bit dHash) detection.
+   - Configurable image standardisation (default `224x224` RGB PNG/JPEG).
+   - Label management with optional SNOMED CT / ICD-O code fields and JSON export.
+   - Leakage-free dataset splitting (default `70/15/15` Train/Val/Test) grouping duplicate clusters together.
+   - AI readiness checklist and score.
+4. **Unified Reports** (`/reports`)
+   - Consolidated report across all modules with CSV and PDF (`fpdf2`) downloads.
+
+> **Disclaimer:** MedData360 is a technical demonstration platform. It is **not** certified for clinical, diagnostic, or regulatory compliance use (HIPAA/GDPR/FDA). All built-in datasets are synthetic.
+
+---
+
+## Architecture
+
+- **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS, Lucide Icons, Recharts (`frontend/`)
+- **Backend:** Python, FastAPI, pandas, NumPy, scikit-learn, OpenCV, Pillow, fpdf2 (`backend/`)
+- **Authentication:** Supabase Auth when configured, with a clearly labelled **Local Demo Mode** fallback when Supabase credentials are omitted.
+
+---
+
+## Local Setup
+
+### 1. Backend (FastAPI)
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+copy .env.example .env
+uvicorn app.main:app --reload --port 8000
+```
+
+API docs will be available at `http://127.0.0.1:8000/docs`.
+
+### 2. Frontend (Next.js)
+
+```powershell
+cd frontend
+npm install
+copy .env.local.example .env.local
+npm run dev
+```
+
+Open `http://localhost:3000` in your browser.
+
+---
+
+## Environment Variables
+
+### Backend (`backend/.env`)
+
+| Variable | Description | Default |
+|---|---|---|
+| `APP_ENV` | Environment name | `development` |
+| `CORS_ORIGINS` | Comma-separated allowed origins | `http://localhost:3000,http://127.0.0.1:3000` |
+| `MAX_UPLOAD_MB` | Max upload size in MB | `25` |
+| `SUPABASE_URL` | Optional Supabase project URL | `""` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Optional Supabase service key | `""` |
+| `SUPABASE_STORAGE_BUCKET` | Optional Supabase bucket name | `meddata360-files` |
+| `HUGGINGFACE_API_KEY` | Optional HuggingFace API key | `""` |
+| `OPENAI_API_KEY` | Optional OpenAI API key | `""` |
+
+### Frontend (`frontend/.env.local`)
+
+| Variable | Description | Default |
+|---|---|---|
+| `NEXT_PUBLIC_API_URL` | Backend FastAPI base URL | `http://127.0.0.1:8000` |
+| `NEXT_PUBLIC_SUPABASE_URL` | Optional Supabase URL (enables Supabase Auth) | `""` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Optional Supabase Anon Key | `""` |
+
+---
+
+## Running Tests
+
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+## Docker Deployment
+
+```bash
+docker compose up --build
+```
