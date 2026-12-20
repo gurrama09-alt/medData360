@@ -100,3 +100,19 @@ cd backend
 ```bash
 docker compose up --build
 ```
+
+## Cloud Deployment (Vercel + Render / Railway)
+
+Because this repository has `frontend/` (Next.js) and `backend/` (FastAPI) in separate folders:
+
+1. **Deploy Backend (`backend/`)** on Render or Railway:
+   - **Root Directory:** `backend`
+   - **Build Command:** `pip install -r requirements.txt`
+   - **Start Command:** `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
+   - **Environment Variables:** Set `CORS_ORIGINS` to your Vercel frontend URL (e.g., `https://your-app.vercel.app`).
+
+2. **Deploy Frontend (`frontend/`)** on Vercel:
+   - **Root Directory:** `frontend` *(Required — leaving it at `.` causes a Vercel `404 NOT_FOUND` error)*
+   - **Framework Preset:** `Next.js`
+   - **Environment Variables:** Set `NEXT_PUBLIC_API_URL` to your deployed backend URL (e.g., `https://your-backend.onrender.com`, without a trailing slash).
+
