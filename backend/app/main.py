@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import PLATFORM_DISCLAIMER, settings
 from app.routers import clinical, dashboard, integration, privacy, reports
+from app.services.supabase_service import supabase_db
 
 app = FastAPI(
     title=settings.app_name,
@@ -43,5 +44,6 @@ def health_check():
         "status": "ok",
         "service": settings.app_name,
         "environment": settings.app_env,
+        "database_mode": "supabase" if supabase_db.is_configured else "local_memory",
         "disclaimer": PLATFORM_DISCLAIMER,
     }

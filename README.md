@@ -71,12 +71,19 @@ Open `http://localhost:3000` in your browser.
 |---|---|---|
 | `APP_ENV` | Environment name | `development` |
 | `CORS_ORIGINS` | Comma-separated allowed origins | `http://localhost:3000,http://127.0.0.1:3000` |
-| `MAX_UPLOAD_MB` | Max upload size in MB | `25` |
-| `SUPABASE_URL` | Optional Supabase project URL | `""` |
-| `SUPABASE_SERVICE_ROLE_KEY` | Optional Supabase service key | `""` |
-| `SUPABASE_STORAGE_BUCKET` | Optional Supabase bucket name | `meddata360-files` |
+| `MAX_UPLOAD_MB` | Max upload size in MB | `250` |
+| `SUPABASE_URL` | Supabase project URL (enables PostgreSQL + Storage) | `""` |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service role key (server-side only) | `""` |
+| `SUPABASE_STORAGE_BUCKET` | Supabase Storage bucket name | `meddata360-files` |
 | `HUGGINGFACE_API_KEY` | Optional HuggingFace API key | `""` |
 | `OPENAI_API_KEY` | Optional OpenAI API key | `""` |
+
+### Supabase Database & Storage Setup
+
+1. Create a Supabase project at [supabase.com](https://supabase.com).
+2. Open **SQL Editor** and run `backend/supabase_schema.sql` to create the PostgreSQL tables (`meddata_datasets`, `meddata_clinical_analyses`, `meddata_integration_images`, `meddata_activities`) and the `meddata360-files` Storage bucket.
+3. Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `backend/.env` (and `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY` to `frontend/.env.local` for Supabase Auth).
+4. Verify `/api/health` returns `"database_mode": "supabase"`. When omitted, the backend automatically uses local in-memory/file persistence.
 
 ### Frontend (`frontend/.env.local`)
 

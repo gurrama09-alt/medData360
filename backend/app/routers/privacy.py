@@ -27,6 +27,7 @@ from app.services.privacy_service import (
     compute_privacy_risk,
     parse_tabular_bytes,
 )
+from app.services.supabase_service import supabase_db
 from app.state import state
 
 router = APIRouter(prefix="/api/privacy", tags=["Privacy & Anonymisation"])
@@ -75,6 +76,19 @@ async def upload_dataset(file: UploadFile = File(...)) -> DatasetUploadResponse:
         "is_synthetic_sample": False,
     }
     state.total_records_analysed += len(df)
+    storage_path = supabase_db.upload_bytes(f"datasets/{dataset_id}/{file.filename}", raw, "application/octet-stream")
+    supabase_db.upsert_row(
+        "meddata_datasets",
+        {
+            "dataset_id": dataset_id,
+            "filename": file.filename,
+            "format": fmt,
+            "row_count": len(df),
+            "classifications": role_map,
+            "storage_path": storage_path,
+            "is_synthetic_sample": False,
+        },
+    )
     dur = (time.perf_counter() - t0) * 1000.0
     state.log_activity("privacy", "Dataset Uploaded", f"{file.filename} ({len(df)} records, {fmt})", dur)
 
@@ -117,6 +131,20 @@ def submit_patient_records(req: DirectRecordsRequest) -> DatasetUploadResponse:
         "is_synthetic_sample": False,
     }
     state.total_records_analysed += len(df)
+    raw_json = json.dumps(req.records, indent=2).encode("utf-8")
+    storage_path = supabase_db.upload_bytes(f"datasets/{dataset_id}/{req.filename}", raw_json, "application/json")
+    supabase_db.upsert_row(
+        "meddata_datasets",
+        {
+            "dataset_id": dataset_id,
+            "filename": req.filename,
+            "format": "json",
+            "row_count": len(df),
+            "classifications": role_map,
+            "storage_path": storage_path,
+            "is_synthetic_sample": False,
+        },
+    )
     dur = (time.perf_counter() - t0) * 1000.0
     state.log_activity("privacy", "Patient Details Entered", f"{req.filename} ({len(df)} record(s))", dur)
 
@@ -151,6 +179,17 @@ def load_sample_dataset() -> DatasetUploadResponse:
         "is_synthetic_sample": True,
     }
     state.total_records_analysed += len(df)
+    supabase_db.upsert_row(
+        "meddata_datasets",
+        {
+            "dataset_id": dataset_id,
+            "filename": "synthetic_patients_20.csv",
+            "format": "csv",
+            "row_count": len(df),
+            "classifications": role_map,
+            "is_synthetic_sample": True,
+        },
+    )
     dur = (time.perf_counter() - t0) * 1000.0
     state.log_activity("privacy", "Synthetic Sample Loaded", "20 synthetic patient records loaded", dur)
 
@@ -211,6 +250,22 @@ def run_anonymisation(req: AnonymiseRequest) -> AnonymiseResponse:
     ds["anonymised_df"] = anon_df
     ds["last_result"] = resp.model_dump()
     state.last_anonymisation = resp.model_dump()
+
+    anon_csv = anon_df.to_csv(index=False).encode("utf-8")
+    anon_storage_path = supabase_db.upload_bytes(f"datasets/{req.dataset_id}/anonymised.csv", anon_csv, "text/csv")
+    supabase_db.upsert_row(
+        "meddata_datasets",
+        {
+            "dataset_id": req.dataset_id,
+            "filename": ds["filename"],
+            "format": ds["format"],
+            "row_count": len(ds["df"]),
+            "classifications": ds["classifications"],
+            "last_result": resp.model_dump(),
+            "anonymised_storage_path": anon_storage_path,
+            "is_synthetic_sample": ds.get("is_synthetic_sample", False),
+        },
+    )
 
     state.log_activity(
         "privacy",

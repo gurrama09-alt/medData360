@@ -28,6 +28,7 @@ from app.services.integration_service import (
     standardise_images,
     update_labels,
 )
+from app.services.supabase_service import supabase_db
 from app.state import state
 
 router = APIRouter(prefix="/api/integration", tags=["Image Integration & AI Readiness"])
@@ -77,6 +78,34 @@ async def upload_images(files: List[UploadFile] = File(...)) -> Dict[str, Any]:
 
     state.last_split = None
     report = _recompute_readiness()
+    for r in added:
+        supa_path = None
+        if not r.get("is_corrupted") and Path(r["storage_ref"]).exists():
+            supa_path = supabase_db.upload_bytes(
+                f"images/{r['image_id']}_{r['filename']}",
+                Path(r["storage_ref"]).read_bytes(),
+                "application/octet-stream",
+            )
+        supabase_db.upsert_row(
+            "meddata_integration_images",
+            {
+                "image_id": r["image_id"],
+                "filename": r["filename"],
+                "storage_ref": r["storage_ref"],
+                "supabase_storage_path": supa_path,
+                "label": r["label"],
+                "width": r["width"],
+                "height": r["height"],
+                "format": r["format"],
+                "color_mode": r["color_mode"],
+                "file_size_bytes": r["file_size_bytes"],
+                "is_corrupted": r["is_corrupted"],
+                "sha256": r.get("sha256"),
+                "phash": r.get("phash"),
+                "duplicate_group_id": r.get("duplicate_group_id"),
+                "standardised": r.get("standardised", False),
+            },
+        )
     dur = (time.perf_counter() - t0) * 1000.0
     state.log_activity("integration", "Images Uploaded", f"Ingested {len(added)} image(s) (skipped {skipped})", dur)
     return {
@@ -91,12 +120,42 @@ async def upload_images(files: List[UploadFile] = File(...)) -> Dict[str, Any]:
 def load_sample_images() -> Dict[str, Any]:
     t0 = time.perf_counter()
     samples = generate_synthetic_medical_images()
+    added_samples: List[Dict[str, Any]] = []
     for fname, label, raw in samples:
         r = ingest_image_bytes(fname, raw, explicit_label=label)
         state.integration_images[r["image_id"]] = r
+        added_samples.append(r)
 
     state.last_split = None
     report = _recompute_readiness()
+    for r in added_samples:
+        supa_path = None
+        if not r.get("is_corrupted") and Path(r["storage_ref"]).exists():
+            supa_path = supabase_db.upload_bytes(
+                f"images/{r['image_id']}_{r['filename']}",
+                Path(r["storage_ref"]).read_bytes(),
+                "application/octet-stream",
+            )
+        supabase_db.upsert_row(
+            "meddata_integration_images",
+            {
+                "image_id": r["image_id"],
+                "filename": r["filename"],
+                "storage_ref": r["storage_ref"],
+                "supabase_storage_path": supa_path,
+                "label": r["label"],
+                "width": r["width"],
+                "height": r["height"],
+                "format": r["format"],
+                "color_mode": r["color_mode"],
+                "file_size_bytes": r["file_size_bytes"],
+                "is_corrupted": r["is_corrupted"],
+                "sha256": r.get("sha256"),
+                "phash": r.get("phash"),
+                "duplicate_group_id": r.get("duplicate_group_id"),
+                "standardised": r.get("standardised", False),
+            },
+        )
     dur = (time.perf_counter() - t0) * 1000.0
     state.log_activity("integration", "Synthetic Images Loaded", f"Loaded {len(samples)} synthetic test images", dur)
     return {

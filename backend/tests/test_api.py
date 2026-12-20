@@ -14,6 +14,7 @@ def test_health_and_dashboard():
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
+    assert r.json()["database_mode"] in {"supabase", "local_memory"}
 
     d = client.get("/api/dashboard/stats")
     assert d.status_code == 200

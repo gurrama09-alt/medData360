@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
 from app.models.schemas import ActivityItem
+from app.services.supabase_service import supabase_db
 
 
 class PlatformState:
@@ -50,6 +51,17 @@ class PlatformState:
         with self._lock:
             self.activities.insert(0, item)
             self.activities = self.activities[:50]
+        supabase_db.upsert_row(
+            "meddata_activities",
+            {
+                "id": item.id,
+                "module": item.module,
+                "action": item.action,
+                "detail": item.detail,
+                "duration_ms": item.duration_ms,
+                "created_at": item.timestamp,
+            },
+        )
         return item
 
     def get_dashboard_stats(self) -> Dict[str, Any]:

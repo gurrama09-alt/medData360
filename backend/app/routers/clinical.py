@@ -28,6 +28,7 @@ from app.services.clinical_service import (
     match_images_to_text,
     search_similar_cases,
 )
+from app.services.supabase_service import supabase_db
 from app.state import state
 
 router = APIRouter(prefix="/api/clinical", tags=["Clinical Interpretation"])
@@ -45,6 +46,18 @@ def analyze_text(req: ClinicalTextRequest) -> ClinicalAnalysisResponse:
     res = analyze_clinical_text(req.text)
     state.clinical_analyses[res.analysis_id] = res.model_dump()
     state.total_entities_extracted += len(res.entities)
+    supabase_db.upsert_row(
+        "meddata_clinical_analyses",
+        {
+            "analysis_id": res.analysis_id,
+            "input_preview": req.text[:250],
+            "entities": [e.model_dump() for e in res.entities],
+            "assertion_counts": res.assertion_counts,
+            "structured_form": res.structured_form.model_dump(),
+            "explanations": res.explanations.model_dump(),
+            "processing_duration_ms": res.processing_duration_ms,
+        },
+    )
     state.log_activity(
         "interpretation",
         "Clinical Text Analysed",
