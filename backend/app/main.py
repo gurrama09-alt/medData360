@@ -25,6 +25,17 @@ app.include_router(integration.router)
 app.include_router(reports.router)
 
 
+@app.get("/")
+def root():
+    return {
+        "status": "ok",
+        "service": settings.app_name,
+        "docs": "/docs",
+        "health": "/api/health",
+        "disclaimer": PLATFORM_DISCLAIMER,
+    }
+
+
 @app.get("/api/health")
 def health_check():
     return {

@@ -7,6 +7,10 @@ client = TestClient(app)
 
 
 def test_health_and_dashboard():
+    root = client.get("/")
+    assert root.status_code == 200
+    assert root.json()["status"] == "ok"
+
     r = client.get("/api/health")
     assert r.status_code == 200
     assert r.json()["status"] == "ok"
