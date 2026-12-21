@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import logging
-from typing import Any, Dict, Optional
+import threading
+from typing import Any, Callable, Dict, Optional
 
 import httpx
 
@@ -14,7 +15,13 @@ class SupabasePersistenceService:
     """
     Lightweight Supabase PostgreSQL (PostgREST) and Storage client.
     Gracefully becomes a no-op when SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY is unset.
+    Supports background execution so slow/unreachable Supabase never blocks API responses.
     """
+
+    def run_in_background(self, fn: Callable[[], Any]) -> None:
+        if not self.is_configured:
+            return
+        threading.Thread(target=fn, daemon=True).start()
 
     @property
     def is_configured(self) -> bool:

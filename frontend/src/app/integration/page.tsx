@@ -126,12 +126,13 @@ export default function IntegrationPage() {
   }, []);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+    const files = e.target.files ? Array.from(e.target.files) : [];
+    e.target.value = "";
+    if (files.length === 0) return;
     setLoading(true);
     try {
       const fd = new FormData();
-      Array.from(files).forEach((f) => {
+      files.forEach((f) => {
         const relPath = (f as File & { webkitRelativePath?: string }).webkitRelativePath;
         fd.append("files", f, relPath && relPath.length > 0 ? relPath : f.name);
       });

@@ -41,11 +41,26 @@ def parse_tabular_bytes(filename: str, raw: bytes) -> Tuple[pd.DataFrame, str]:
     """Parse CSV, JSON, or FHIR-style JSON into a DataFrame."""
     lower = filename.lower()
     if lower.endswith(".csv"):
-        df = pd.read_csv(io.BytesIO(raw))
-        return df, "csv"
+        last_err: Optional[Exception] = None
+        for enc in ("utf-8-sig", "utf-8", "latin-1"):
+            try:
+                df = pd.read_csv(io.BytesIO(raw), encoding=enc)
+                return df, "csv"
+            except Exception as exc:
+                last_err = exc
+        raise ValueError(f"Could not decode CSV file: {last_err}")
 
     if lower.endswith(".json"):
-        payload = json.loads(raw.decode("utf-8"))
+        decoded: Optional[str] = None
+        for enc in ("utf-8-sig", "utf-8", "latin-1"):
+            try:
+                decoded = raw.decode(enc)
+                break
+            except UnicodeDecodeError:
+                continue
+        if decoded is None:
+            raise ValueError("Could not decode JSON file.")
+        payload = json.loads(decoded)
         # FHIR Bundle detection
         if isinstance(payload, dict) and payload.get("resourceType") == "Bundle" and isinstance(payload.get("entry"), list):
             rows = []

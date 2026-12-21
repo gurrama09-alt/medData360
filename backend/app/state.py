@@ -51,16 +51,18 @@ class PlatformState:
         with self._lock:
             self.activities.insert(0, item)
             self.activities = self.activities[:50]
-        supabase_db.upsert_row(
-            "meddata_activities",
-            {
-                "id": item.id,
-                "module": item.module,
-                "action": item.action,
-                "detail": item.detail,
-                "duration_ms": item.duration_ms,
-                "created_at": item.timestamp,
-            },
+        supabase_db.run_in_background(
+            lambda: supabase_db.upsert_row(
+                "meddata_activities",
+                {
+                    "id": item.id,
+                    "module": item.module,
+                    "action": item.action,
+                    "detail": item.detail,
+                    "duration_ms": item.duration_ms,
+                    "created_at": item.timestamp,
+                },
+            )
         )
         return item
 
